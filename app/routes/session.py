@@ -70,6 +70,14 @@ def calib_results():
     model_Y = json.loads(request.form.get('model', '"Linear Regression"'))
     k = json.loads(request.form['k'])
 
+    valid_models = list(gaze_tracker.models.keys())
+    if model_X not in valid_models or model_Y not in valid_models:
+        return Response(
+            json.dumps({"error": "Invalid model name", "valid_models": valid_models}),
+            status=400,
+            mimetype="application/json",
+        )
+
     # Generate csv dataset of calibration points
     os.makedirs(
         f"{Path().absolute()}/app/services/calib_validation/csv/data/", exist_ok=True
@@ -159,6 +167,10 @@ def batch_predict():
 
         if not calib_id:
             return Response("Missing calib_id", status=400)
+
+        valid_models = list(gaze_tracker.models.keys())
+        if model_X not in valid_models or model_Y not in valid_models:
+            return jsonify({"error": "Invalid model name", "valid_models": valid_models}), 400
 
         base_path = Path().absolute() / "app/services/calib_validation/csv/data"
         calib_csv_path = base_path / f"{calib_id}_fixed_train_data.csv"

@@ -5,6 +5,7 @@ import time
 import json
 import csv
 import math
+import io
 import numpy as np
 
 from pathlib import Path
@@ -162,25 +163,26 @@ def batch_predict():
 
         base_path = Path().absolute() / "app/services/calib_validation/csv/data"
         calib_csv_path = base_path / f"{calib_id}_fixed_train_data.csv"
-        predict_csv_path = base_path / "temp_batch_predict.csv"
 
-        # CSV temporário
-        with open(predict_csv_path, "w", newline="") as csvfile:
-            writer = csv.DictWriter(csvfile, fieldnames=[
-                "left_iris_x", "left_iris_y", "right_iris_x", "right_iris_y"
-            ])
-            writer.writeheader()
-            for item in iris_data:
-                writer.writerow({
-                    "left_iris_x": item["left_iris_x"],
-                    "left_iris_y": item["left_iris_y"],
-                    "right_iris_x": item["right_iris_x"],
-                    "right_iris_y": item["right_iris_y"],
-                })
+        # Build an in-memory CSV buffer — no shared temp file, so concurrent
+        # requests cannot overwrite each other's data.
+        predict_buf = io.StringIO()
+        writer = csv.DictWriter(predict_buf, fieldnames=[
+            "left_iris_x", "left_iris_y", "right_iris_x", "right_iris_y"
+        ])
+        writer.writeheader()
+        for item in iris_data:
+            writer.writerow({
+                "left_iris_x": item["left_iris_x"],
+                "left_iris_y": item["left_iris_y"],
+                "right_iris_x": item["right_iris_x"],
+                "right_iris_y": item["right_iris_y"],
+            })
+        predict_buf.seek(0)
 
         result = gaze_tracker.predict_new_data_simple(
             calib_csv_path=calib_csv_path,
-            predict_csv_path=predict_csv_path,
+            predict_csv_path=predict_buf,
             iris_data=iris_data,
             # model_X="Random Forest Regressor",
             # model_Y="Random Forest Regressor",

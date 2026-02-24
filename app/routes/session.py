@@ -66,9 +66,17 @@ def calib_results():
     calib_points = json.loads(request.form['calib_circle_iris_points'])
     screen_height = json.loads(request.form['screen_height'])
     screen_width = json.loads(request.form['screen_width'])
-    model_X = json.loads(request.form.get('model', '"Linear Regression"'))
-    model_Y = json.loads(request.form.get('model', '"Linear Regression"'))
+    model_X = json.loads(request.form.get('model_X', request.form.get('model', '"Linear Regression"')))
+    model_Y = json.loads(request.form.get('model_Y', request.form.get('model', '"Linear Regression"')))
     k = json.loads(request.form['k'])
+
+    valid_models = list(gaze_tracker.models.keys())
+    if model_X not in valid_models or model_Y not in valid_models:
+        return Response(
+            json.dumps({"error": "Invalid model name", "valid_models": valid_models}),
+            status=400,
+            mimetype="application/json",
+        )
 
     # Generate csv dataset of calibration points
     os.makedirs(
